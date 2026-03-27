@@ -7,10 +7,9 @@ import 'package:flutter/material.dart';
 
 part 'main_logic.dart';
 
-// UI ??: ??? ??? ??. ???/??? main_logic.dart? ??? ?? ????.
+// Shared app UI. Data structures and mock Modbus logic live in main_logic.dart.
 
 class FlowApp extends StatelessWidget {
-  // ? ??? ??? ??? ? ??(FlowEditorPage)? ????.
   const FlowApp({super.key});
   @override
   Widget build(BuildContext context) {
@@ -35,8 +34,8 @@ class FlowEditorPage extends StatefulWidget {
 }
 
 class _FlowEditorPageState extends State<FlowEditorPage> {
-  final Map<String, FlowNode> nodes = {}; //筌?뗀苡????筌뤴뫀諭??紐껊굡 ?類ｋ궖
-  final Set<FlowEdge> edges = {}; //?紐껊굡 ?????怨뚭퍙(fromId, toId)
+  final Map<String, FlowNode> nodes = {};
+  final Set<FlowEdge> edges = {};
   final GlobalKey _canvasKey = GlobalKey();
   final TransformationController _transformationController =
       TransformationController();
@@ -159,12 +158,12 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
           ? _buildCanvas()
           : Row(
               children: [
-                _buildPalette(), // ??긱걹 ?遺얠쟿??
+                _buildPalette(),
                 const VerticalDivider(width: 1),
                 Expanded(
                   child: Stack(
                     children: [
-                      _buildCanvas(), // ??삘뀲筌?筌?뗀苡??
+                      _buildCanvas(),
                       Positioned(
                         right: 16,
                         bottom: 16,
@@ -339,7 +338,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
                     id: id,
                     type: details.data,
                     pos: local - const Offset(100, 50),
-                  ); // 餓λ쵐???類ｌ졊
+                  );
                 });
                 print(
                   '[Canvas] Created node: $id at position: ${nodes[id]?.pos}',
@@ -388,12 +387,12 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
                         key: _canvasKey,
                         clipBehavior: Clip.none,
                         children: [
-                          // 獄쏄퀗瑗?域밸챶???
+                          // Grid background
                           CustomPaint(
                             size: const Size(10000, 8000),
                             painter: _DotGridPainter(),
                           ),
-                          // 揶쏄쑴苑?
+                          // Connections
                           GestureDetector(
                             onTapDown: (details) =>
                                 _onEdgeTap(details.localPosition),
@@ -405,7 +404,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
                               ),
                             ),
                           ),
-                          // ?紐껊굡
+                          // Nodes
                           ...nodes.values.map((n) => _buildNode(n)),
                         ],
                       ),
@@ -616,7 +615,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
   Widget _buildNode(FlowNode node) {
     final theme = _nodeTheme(node.type);
     final isMobile = _isMobileLayout(context);
-    final size = node.size; // node.size???????닌덉퍢
+    final size = node.size;
     final portVisualSize = isMobile ? 30.0 : 16.0;
     final portHitArea = isMobile ? 52.0 : 16.0;
     final shellWidth = size.width + (portHitArea * 2);
@@ -764,7 +763,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
     );
   }
 
-  // ????(??낆젾/?곗뮆??
+  // Port visual
   Widget _portCircle({required bool isInput}) {
     final isMobile = _isMobileLayout(context);
     final hitSize = isMobile ? 52.0 : 16.0;
@@ -792,12 +791,11 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
     );
   }
 
-  // ?곗뮆????????쑴竊??
   Widget _outPortVisual() {
     return _portCircle(isInput: false);
   }
 
-  // 揶쏄쑴苑???????????
+  // Remove a connection when the user taps near its line.
   void _onEdgeTap(Offset tapPos) {
     final threshold = _isMobileLayout(context) ? 24.0 : 10.0;
     FlowEdge? toRemove;
@@ -810,7 +808,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       final p1 = a.pos + Offset(a.size.width, a.size.height / 2);
       final p2 = b.pos + Offset(0, b.size.height / 2);
 
-      // 甕곗쥙????ⓥ돦苑?域뱀눘荑?紐? 筌ｋ똾寃?(揶쏄쑬????醫딇뀋 椰꾧퀡?곫에?域뱀눘沅?
+      // Hit test against the rendered bezier segment with a relaxed threshold.
       if (_distanceToLineSegment(tapPos, p1, p2) < threshold) {
         toRemove = e;
         break;
@@ -1611,8 +1609,8 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
     Map<String, dynamic> ctx,
   ) {
     const addr = 270; // 270: Joint1, 271: Joint2
-    const int _jointScale = 10; // 0.1deg ??μ맄 ????
-    _stopJointPolling(); // 疫꿸퀣????彛??類ｂ봺
+    const int _jointScale = 10; // 0.1 degree units
+    _stopJointPolling(); // Clear any previous polling state first.
     _JointClient = client;
 
     Future<void> readOnce() async {
@@ -1647,8 +1645,12 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
         final signed5 = raw5 != null ? _toInt16(raw5) : null;
         final signed6 = raw6 != null ? _toInt16(raw6) : null;
 
-        final deg1 = signed1 != null ? signed1 / _jointScale : null; // 0.1 ????
-        final deg2 = signed2 != null ? signed2 / _jointScale : null; // 0.1 ????
+        final deg1 = signed1 != null
+            ? signed1 / _jointScale
+            : null; // 0.1 degree
+        final deg2 = signed2 != null
+            ? signed2 / _jointScale
+            : null; // 0.1 degree
         final deg3 = signed3 != null ? signed3 / _jointScale : null;
         final deg4 = signed4 != null ? signed4 / _jointScale : null;
         final deg5 = signed5 != null ? signed5 / _jointScale : null;
@@ -1689,7 +1691,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
           if (signed == null) return '$label: ${'-'.padLeft(8)}deg';
           final absVal = signed.abs();
           final sign = signed < 0 ? '-' : '';
-          final whole = absVal ~/ 10; // 0.1 ??μ맄
+          final whole = absVal ~/ 10; // 0.1 degree
           final frac = absVal % 10;
           final s = '$sign$whole.${frac.toString().padLeft(1, '0')}';
           return '$label: ${s.padLeft(8)}deg';
@@ -1724,9 +1726,9 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       }
     }
 
-    // 筌?筌앸맩????꾨┛
+    // Read immediately once.
     readOnce();
-    // 雅뚯눊由????꾨┛
+    // Continue polling every second.
     _JointTimer = Timer.periodic(const Duration(seconds: 1), (_) => readOnce());
     log.writeln('  - Joint polling started');
     setState(() {
@@ -1759,9 +1761,9 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
     _socketConnections.clear();
   }
 
-  /// ??μ뵬 ?紐껊굡 ??쎈뻬 (??삳쐭??play 甕곌쑵???
+  /// Run a single node from the node header play button.
   Future<void> _runSingleModule(FlowNode node) async {
-    // wait ????쇱벉 ?紐껊굡?癒?춸 ?怨몄뒠??곷튊 ???嚥???ㅻ즴 ??쎈뻬?癒?퐨 ?怨밴묶筌???뽯뻻
+    // Wait applies to downstream nodes, so it is only informational here.
     if (node.type == NodeType.wait) {
       setState(() {
         node.status = '단일 실행: 대기는 다음 노드에만 적용됩니다.';
@@ -1770,7 +1772,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       return;
     }
 
-    // read/write???怨몄맄??connect ?紐껊굡??筌≪뼚釉??袁⑸뻻嚥??怨뚭퍙 ????쎈뻬
+    // Read/write nodes need an upstream Connect node for a temporary session.
     if (node.type == NodeType.readReg || node.type == NodeType.writeReg) {
       final connNode = _findUpstreamConnect(node);
       if (connNode == null) {
@@ -1840,7 +1842,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       return;
     }
 
-    // socket ??μ뵬 ??쎈뻬
+    // Single-run support for socket nodes.
     if (node.type == NodeType.socket || node.type == NodeType.socketRead) {
       final ip = node.params['ip'] ?? '127.0.0.1';
       final port = _asInt(node.params['port'] ?? 502, 502);
@@ -1868,7 +1870,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
           return;
         }
         try {
-          // 疫꿸퀣???怨뚭퍙 ??沅?? ??곸몵筌???덉쨮 ?怨뚭퍙
+          // Reuse an existing socket connection when possible.
           var sock = _socketConnections[node.id];
           if (sock == null) {
             sock = await Socket.connect(
@@ -1882,7 +1884,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
             sock.add(utf8.encode(trimmedMsg));
             await sock.flush();
           } catch (_) {
-            // ?袁⑸꽊 ??쎈솭 ???怨뚭퍙 ???붺뵳???1???????
+            // Reconnect once if the previous socket write failed.
             _socketConnections.remove(node.id);
             sock.destroy();
             sock = await Socket.connect(
@@ -1991,7 +1993,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       }
     }
 
-    // 疫꿸퀡?? 筌왖?癒곕릭筌왖 ??낅뮉 ????
+    // Fallback for node types that do not support single-run execution.
     setState(() {
       node.status = '단일 실행 미지원 타입';
       node.statusColor = Colors.orange;
@@ -2022,7 +2024,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
   int _toInt16(int value) => value > 0x7FFF ? value - 0x10000 : value;
 
   int _resolveValue(dynamic v, Map<String, dynamic> ctx) {
-    // 1. 獄쏄퀣肉?筌〓챷??(?? r100[0])
+    // 1. List element reference, e.g. r100[0]
     if (v is String && v.contains('[') && v.contains(']')) {
       final name = v.split('[').first;
       final idx =
@@ -2031,23 +2033,23 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       if (arr is List<int> && idx >= 0 && idx < arr.length) return arr[idx];
     }
 
-    // 2. 癰궰??筌〓챷??(?? r100)
+    // 2. Variable reference, e.g. r100
     if (v is String && ctx.containsKey(v)) {
       final val = ctx[v];
       if (val is int) return val;
       if (val is List<int> && val.isNotEmpty) return val.first;
     }
 
-    // 3. ?類ㅻ땾 ????
+    // 3. Integer literal
     if (v is int) return v;
 
-    // 4. ??ъ쁽 ?얜챷??????뼓 (?? "123")
+    // 4. Numeric string, e.g. "123"
     if (v is String) {
       final parsed = int.tryParse(v.trim());
       if (parsed != null) return parsed;
     }
 
-    // 5. 疫꿸퀡??첎?
+    // 5. Default fallback
     return 0;
   }
 
@@ -2058,7 +2060,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
   }
 
   List<FlowNode> _topoOrder() {
-    // 1) ??뽰삂 ?紐껊굡?봔???袁⑤뼎 揶쎛?館釉??紐껊굡筌??곕뗀?????쎈뻬
+    // 1) Keep only nodes reachable from a Start node.
     final adj = <String, List<String>>{};
     for (final e in edges) {
       adj.putIfAbsent(e.fromId, () => []).add(e.toId);
@@ -2068,7 +2070,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
         .map((n) => n.id)
         .toList();
     if (startIds.isEmpty)
-      return const <FlowNode>[]; // ??뽰삂 ?紐껊굡揶쎛 ??곸몵筌???쎈뻬??? ??놁벉
+      return const <FlowNode>[]; // No Start node means nothing runs.
 
     final reachable = <String>{};
     final bfs = List<String>.from(startIds);
@@ -2080,7 +2082,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
       }
     }
 
-    // 2) ?袁⑤뼎 揶쎛?館釉??紐껊굡筌??袁⑷맒 ?類ｌ졊
+    // 2) Topologically sort only the reachable nodes.
     final indeg = {for (final id in reachable) id: 0};
     for (final e in edges) {
       if (reachable.contains(e.fromId) && reachable.contains(e.toId)) {
@@ -2103,7 +2105,7 @@ class _FlowEditorPageState extends State<FlowEditorPage> {
     }
 
     if (out.length != reachable.length) {
-      // ??쀬넎 ???얜챷????reachable筌?域밸챶?嚥?????
+      // Fall back to reachable order if a cycle breaks the topo sort.
       out
         ..clear()
         ..addAll(reachable.map((id) => nodes[id]!).whereType<FlowNode>());
@@ -2290,7 +2292,7 @@ class _EdgePainter extends CustomPainter {
       ..strokeWidth = 2
       ..color = const Color(0xFF374151);
 
-    // 揶쏄쑴苑?
+    // Draw connections.
     for (final e in edges) {
       final a = nodes[e.fromId];
       final b = nodes[e.toId];
@@ -2359,7 +2361,7 @@ class _MiniMapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (nodes.isEmpty) return;
 
-    // ?袁⑷퍥 ?紐껊굡??甕곕뗄???④쑴沅?
+    // Compute the full node bounds.
     double minX = double.infinity;
     double minY = double.infinity;
     double maxX = double.negativeInfinity;
@@ -2377,17 +2379,17 @@ class _MiniMapPainter extends CustomPainter {
 
     if (contentWidth <= 0 || contentHeight <= 0) return;
 
-    // ??????④쑴沅?(??媛???釉?
+    // Add a small margin around the fitted content.
     const margin = 10.0;
     final scaleX = (size.width - margin * 2) / contentWidth;
     final scaleY = (size.height - margin * 2) / contentHeight;
     final scale = min(scaleX, scaleY);
 
-    // 餓λ쵐釉??類ｌ졊???袁る립 ??쎈늄??
+    // Center the scaled content in the minimap.
     final offsetX = (size.width - contentWidth * scale) / 2 - minX * scale;
     final offsetY = (size.height - contentHeight * scale) / 2 - minY * scale;
 
-    // ?紐껊굡 域밸챶?곫묾?
+    // Draw node rectangles.
     final nodePaint = Paint()..color = const Color(0xFF6366F1);
     for (final node in nodes) {
       final x = node.pos.dx * scale + offsetX;
